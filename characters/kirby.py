@@ -6,6 +6,7 @@ class Kirby:
         # 位置
         self.x = 300.0
         self.y = 423.0
+        self.ground_y = 423.0
         self.direction = 1
 
         # 速度
@@ -15,7 +16,7 @@ class Kirby:
         # 加速度
         self.ax = 0.0
         self.gravity = 0.554
-        self.ay = self.gravity
+        self.ay = 0
         self.land_friction = 0.2
         self.air_friction=0.1
 
@@ -55,8 +56,7 @@ class Kirby:
         self.is_guarding = False
         self.guard_friction = 0.5
 
-        #ジャンプ設定
-        self.ground_y = 423.0
+        # ジャンプ設定
         self.jump_speed = -12.64
         self.jump_animation_active = False
         self.jump_timer = 0
@@ -67,6 +67,18 @@ class Kirby:
 
         self.land_timer = 0
         self.land_duration = 4
+
+        # ホバリング状態
+        self.is_hovering = False
+        self.hover_count = 0
+
+        self.hover_speed = -5.9
+        self.hover_gravity = 0.24
+        self.hover_max_fall_speed = 3
+
+        self.hover_max_speed = 3.07
+        self.hover_accel = 0.2
+        self.hover_fliction = 0.1
 
 
         # 画像の読み込み
@@ -146,6 +158,15 @@ class Kirby:
 
             image = pygame.transform.scale_by(image, 3)
             fall_images.append(image)
+        
+        hover_images = []
+        for i in range(1, 12):
+            image = pygame.image.load(
+                f"assets/images/kirby/hover{i}.png"
+            ).convert_alpha()
+
+            image = pygame.transform.scale_by(image, 3)
+            hover_images.append(image)
         
 
         # 待機アニメ
@@ -269,8 +290,49 @@ class Kirby:
         self.fall_animation = Animation(
             images=fall_images,
             pattern=[
-                (0, 2),
+                (0, 3),
+                (1, 3),
+            ],
+            loop=True
+        )
+
+        # ホバリングアニメ1
+        self.hover_first_animation = Animation(
+            images=hover_images,
+            pattern=[
+                (0, 3),
                 (1, 2),
+                (2, 3),
+                (3, 2),
+                (4, 3),
+                (9, 2),
+                (5, 3),
+                (6, 2),
+                (7, 3),
+                (8, 2),
+                (5, 3),
+            ],
+            loop=False
+        )
+        # ホバリングアニメ2
+        self.hover_repeat_animation = Animation(
+            images=hover_images,
+            pattern=[
+                (9, 2),
+                (5, 3),
+                (6, 2),
+                (7, 3),
+                (8, 2),
+                (5, 3),
+            ],
+            loop=False
+        )
+        # ホバーアニメ
+        self.hover_idle_animation = Animation(
+            images=hover_images,
+            pattern=[
+                (9, 3),
+                (10, 3),
             ],
             loop=True
         )
@@ -319,13 +381,18 @@ class Kirby:
                         self.slide_timer = self.slide_duration
                         self.slide_stand_timer = self.slide_stand_duration
                     #空中
-                    elif self.y < self.ground_y:
-                        pass
+                    elif self.y < self.ground_y or self.is_hovering:
+                        self.is_hovering = True
+                        self.vy=self.hover_speed
+                        self.hover_count += 1
+                        self.hover_first_animation.reset()
+                        self.hover_repeat_animation.reset()
                     #地上
                     elif not self.is_guarding :
                         self.vy=self.jump_speed
                         self.jump_animation_active=True
                         self.jump_timer = self.jump_duration
+                        self.jump_animation.reset()
 
     def handle_input(self):
         keys = pygame.key.get_pressed()
@@ -334,6 +401,9 @@ class Kirby:
         if self.is_dashing and self.y == self.ground_y:
             max_speed = self.dash_max_speed
             accel = self.dash_accel
+        elif self.is_hovering:
+            max_speed = self.hover_max_speed
+            accel = self.hover_accel
         else:
             max_speed = self.walk_max_speed
             accel = self.walk_accel
@@ -393,6 +463,8 @@ class Kirby:
         if target == 0 or (self.vx*target>0 and abs(self.vx) > abs(target)):
             if  self.y == self.ground_y:
                 accel = self.land_friction
+            elif self.is_hovering:
+                accel = self.hover_fliction
             else:
                 if self.jump_limit_timer>0:
                     accel = self.jump_limit_friction
@@ -431,11 +503,23 @@ class Kirby:
     def update_velocity(self):
         if self.y >= self.ground_y and self.vy > 0:
             self.land_timer = self.land_duration
+            self.is_hovering=False
+            self.hover_count = 0
+
+        if self.is_hovering:
+            self.ay = self.hover_gravity
+        else:
+            self.ay = self.gravity
             
         self.vx += self.ax
         self.vy += self.ay
-        if self.vy > -self.jump_speed:
-            self.vy = -self.jump_speed
+        
+        if self.is_hovering:
+            if self.vy > self.hover_max_fall_speed:
+                self.vy = self.hover_max_fall_speed
+        else:
+            if self.vy > -self.jump_speed:
+                self.vy = -self.jump_speed
         if self.y >= self.ground_y and self.vy > 0:
             self.vy=0
             self.y= self.ground_y
@@ -488,10 +572,18 @@ class Kirby:
 
         # 空中
         if self.y < self.ground_y:
-            if self.jump_animation.finished:
-                self.jump_animation_active=False
-                self.jump_animation.reset()
+            if self.is_hovering:
+                if self.hover_first_animation.finished or self.hover_repeat_animation.finished:
+                    new_animation = self.hover_idle_animation
+                else:
+                    if self.hover_count == 1:
+                        new_animation = self.hover_first_animation
+                    else:
+                        new_animation = self.hover_repeat_animation
+
             else:
+                if self.jump_animation.finished:
+                    self.jump_animation_active=False
                 if self.jump_animation_active:
                     new_animation = self.jump_animation
                 else:
