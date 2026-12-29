@@ -1,5 +1,7 @@
 import pygame,math
-from characters.kirby import Kirby
+from scenes.battle_intro import BattleIntro
+from characters.kirby.kirby import Kirby
+from characters.metaknight.metaknight import MetaKnight
 
 class BattleScene:
     def __init__(self, engine):
@@ -27,16 +29,34 @@ class BattleScene:
         self.fade_surface = engine.screen.copy()
         self.fade_surface.fill((225,225,225))
 
-        self.kirby = Kirby()
+        screen_width = engine.screen.get_width()
+
+        self.intro = BattleIntro()
+        self.kirby = Kirby(screen_width)
+        self.metaknight = MetaKnight()
+
+        
+        self.battle_state = "intro"
+        self.hp_bar_timer = 0
+        self.hp_bar_duration = 69
 
     def handle_event(self, event):
-        self.kirby.handle_event(event)
+        if self.battle_state == "battle":
+            self.kirby.handle_event(event)
 
     def update(self):
         self.bg_time += 0.005
         self.bg_y = math.sin(-self.bg_time) * 70
 
-        self.kirby.update()
+        if self.battle_state == "intro":
+            self.intro.update()
+
+            if self.intro.finished:
+                self.battle_state = "battle"
+
+        elif self.battle_state == "battle":
+            self.kirby.update()
+            self.metaknight.update()
 
         self.anim_timer += 1
         if self.anim_timer >= 6:
@@ -56,7 +76,12 @@ class BattleScene:
 
         screen.blit(self.anim_frames[self.anim_index], (0, 0))
 
-        self.kirby.draw(screen)
+        if self.battle_state == "intro":
+            self.intro.draw(screen)
+
+        elif self.battle_state == "battle":
+            self.kirby.draw(screen)
+            self.metaknight.draw(screen)
 
         if self.fade_alpha > 0:
             self.fade_surface.set_alpha(self.fade_alpha)
