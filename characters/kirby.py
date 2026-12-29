@@ -80,6 +80,8 @@ class Kirby:
         self.hover_accel = 0.2
         self.hover_fliction = 0.1
 
+        self.is_spitting = False
+
 
         # 画像の読み込み
         idle_images = []
@@ -87,7 +89,6 @@ class Kirby:
             image = pygame.image.load(
                 f"assets/images/kirby/idle{i}.png"
             ).convert_alpha()
-
             image = pygame.transform.scale_by(image, 3)
             idle_images.append(image)
 
@@ -96,7 +97,6 @@ class Kirby:
             image = pygame.image.load(
                 f"assets/images/kirby/walk{i}.png"
             ).convert_alpha()
-
             image = pygame.transform.scale_by(image, 3)
             walk_images.append(image)
 
@@ -105,7 +105,6 @@ class Kirby:
             image = pygame.image.load(
                 f"assets/images/kirby/dash{i}.png"
             ).convert_alpha()
-
             image = pygame.transform.scale_by(image, 3)
             dash_images.append(image)
 
@@ -119,7 +118,6 @@ class Kirby:
             image = pygame.image.load(
                 f"assets/images/kirby/crouch{i}.png"
             ).convert_alpha()
-
             image = pygame.transform.scale_by(image, 3)
             crouch_images.append(image)
 
@@ -128,7 +126,6 @@ class Kirby:
             image = pygame.image.load(
                 f"assets/images/kirby/slide{i}.png"
             ).convert_alpha()
-
             image = pygame.transform.scale_by(image, 3)
             slide_images.append(image)
             
@@ -137,7 +134,6 @@ class Kirby:
             image = pygame.image.load(
                 f"assets/images/kirby/guard{i}.png"
             ).convert_alpha()
-
             image = pygame.transform.scale_by(image, 3)
             guard_images.append(image)
         
@@ -146,7 +142,6 @@ class Kirby:
             image = pygame.image.load(
                 f"assets/images/kirby/jump{i}.png"
             ).convert_alpha()
-
             image = pygame.transform.scale_by(image, 3)
             jump_images.append(image)
         
@@ -155,7 +150,6 @@ class Kirby:
             image = pygame.image.load(
                 f"assets/images/kirby/fall{i}.png"
             ).convert_alpha()
-
             image = pygame.transform.scale_by(image, 3)
             fall_images.append(image)
         
@@ -164,9 +158,16 @@ class Kirby:
             image = pygame.image.load(
                 f"assets/images/kirby/hover{i}.png"
             ).convert_alpha()
-
             image = pygame.transform.scale_by(image, 3)
             hover_images.append(image)
+            
+        spit_images = []
+        for i in range(1, 6):
+            image = pygame.image.load(
+                f"assets/images/kirby/spit{i}.png"
+            ).convert_alpha()
+            image = pygame.transform.scale_by(image, 3)
+            spit_images.append(image)
         
 
         # 待機アニメ
@@ -336,6 +337,19 @@ class Kirby:
             ],
             loop=True
         )
+        
+        # 空気弾アニメ
+        self.spit_animation = Animation(
+            images=spit_images,
+            pattern=[
+                (0, 3),
+                (1, 3),
+                (2, 3),
+                (3, 3),
+                (4, 3),
+            ],
+            loop=False
+        )
 
         self.animation = self.idle_animation
 
@@ -370,8 +384,16 @@ class Kirby:
                 self.left_tap_timer = 0
             
             if event.key == pygame.K_s:
-                if self.vx!=0:
+                if self.vx!=0 and not self.is_spitting:
                     self.direction = self.vx/abs(self.vx)
+            
+            if event.key == pygame.K_w:
+                if self.is_hovering:
+                        self.is_hovering = True
+                        self.vy=self.hover_speed
+                        self.hover_count += 1
+                        self.hover_first_animation.reset()
+                        self.hover_repeat_animation.reset()
 
             if event.key == pygame.K_SPACE:
                 if not self.is_sliding:
@@ -383,12 +405,13 @@ class Kirby:
                     #空中
                     elif self.y < self.ground_y or self.is_hovering:
                         self.is_hovering = True
+                        self.is_dashing = False
                         self.vy=self.hover_speed
                         self.hover_count += 1
                         self.hover_first_animation.reset()
                         self.hover_repeat_animation.reset()
                     #地上
-                    elif not self.is_guarding :
+                    elif not self.is_guarding and not self.is_spitting:
                         self.vy=self.jump_speed
                         self.jump_animation_active=True
                         self.jump_timer = self.jump_duration
@@ -401,7 +424,7 @@ class Kirby:
         if self.is_dashing and self.y == self.ground_y:
             max_speed = self.dash_max_speed
             accel = self.dash_accel
-        elif self.is_hovering:
+        elif self.is_hovering or self.is_spitting:
             max_speed = self.hover_max_speed
             accel = self.hover_accel
         else:
@@ -429,15 +452,32 @@ class Kirby:
             target = 0
 
         if keys[pygame.K_s]:
-            if not self.is_sliding and not self.is_guarding:
+            if not self.is_sliding and not self.is_guarding and not self.is_spitting:
                 self.is_crouching = True
                 self.is_dashing = False
                 target = 0
         else:
             self.is_crouching = False
 
+        if keys[pygame.K_w]:
+            if self.is_hovering and (self.hover_first_animation.finished or self.hover_repeat_animation.finished):
+                self.is_hovering = True
+                self.vy=self.hover_speed
+                self.hover_count += 1
+                self.hover_first_animation.reset()
+                self.hover_repeat_animation.reset()
+
+        if keys[pygame.K_SPACE]:
+            if self.is_hovering and (self.hover_first_animation.finished or self.hover_repeat_animation.finished):
+                self.is_hovering = True
+                self.vy=self.hover_speed
+                self.hover_count += 1
+                self.hover_first_animation.reset()
+                self.hover_repeat_animation.reset()
+        
+
         if keys[pygame.K_LSHIFT]:
-            if not self.is_sliding:
+            if not self.is_sliding and not self.is_spitting:
                 self.is_guarding = True
                 self.is_dashing = False
                 target = 0
@@ -463,7 +503,7 @@ class Kirby:
         if target == 0 or (self.vx*target>0 and abs(self.vx) > abs(target)):
             if  self.y == self.ground_y:
                 accel = self.land_friction
-            elif self.is_hovering:
+            elif self.is_hovering or self.is_spitting:
                 accel = self.hover_fliction
             else:
                 if self.jump_limit_timer>0:
@@ -503,8 +543,10 @@ class Kirby:
     def update_velocity(self):
         if self.y >= self.ground_y and self.vy > 0:
             self.land_timer = self.land_duration
-            self.is_hovering=False
-            self.hover_count = 0
+            if self.is_hovering:
+                self.is_hovering=False
+                self.hover_count = 0
+                self.is_spitting=True
 
         if self.is_hovering:
             self.ay = self.hover_gravity
@@ -560,6 +602,12 @@ class Kirby:
 
         if self.is_sliding:
             new_animation = self.slide_animation
+        elif self.is_spitting:
+            if self.spit_animation.finished:
+                self.spit_animation.reset()
+                self.is_spitting=False
+            else:
+                new_animation = self.spit_animation
         elif self.is_guarding:
             new_animation = self.guard_animation
         elif self.is_braking:
@@ -571,7 +619,7 @@ class Kirby:
             
 
         # 空中
-        if self.y < self.ground_y:
+        if self.y < self.ground_y or self.is_hovering:
             if self.is_hovering:
                 if self.hover_first_animation.finished or self.hover_repeat_animation.finished:
                     new_animation = self.hover_idle_animation
