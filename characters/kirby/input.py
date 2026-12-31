@@ -12,40 +12,83 @@ def handle_event(kirby, event):
 
     elif event.type == pygame.KEYDOWN:
         if event.key == pygame.K_d:
-            if kirby.vx < -kirby.walk_max_speed and kirby.y == kirby.ground_y:
-                kirby.is_braking = True
-                kirby.is_dashing = False
-                kirby.dash_timer = 0
             if kirby.right_tap_timer > 0 and kirby.y == kirby.ground_y:
                 kirby.dash_timer = kirby.dash_duration
             kirby.right_tap_timer = 0
 
         elif event.key == pygame.K_a:
-            if kirby.vx > kirby.walk_max_speed and kirby.y == kirby.ground_y:
-                kirby.is_braking = True
-                kirby.is_dashing = False
-                kirby.dash_timer = 0
             if kirby.left_tap_timer > 0 and kirby.y == kirby.ground_y:
                 kirby.dash_timer = kirby.dash_duration
             kirby.left_tap_timer = 0
 
-        if event.key == pygame.K_s:
-            if kirby.vx != 0 and not kirby.is_spitting:
-                kirby.direction = kirby.vx / abs(kirby.vx)
-
-        if event.key == pygame.K_w:
-            if kirby.is_hovering:
-                actions.start_hover(kirby)
-
-        if event.key == pygame.K_SPACE:
-            if not kirby.is_sliding:
-                if kirby.is_crouching:
-                    actions.start_slide(kirby)
-                elif kirby.y < kirby.ground_y or kirby.is_hovering:
+        if not kirby.is_attacking:
+            if event.key == pygame.K_d:
+                if kirby.vx < -kirby.walk_max_speed and kirby.y == kirby.ground_y:
+                    kirby.is_braking = True
                     kirby.is_dashing = False
+                    kirby.dash_timer = 0
+
+            elif event.key == pygame.K_a:
+                if kirby.vx > kirby.walk_max_speed and kirby.y == kirby.ground_y:
+                    kirby.is_braking = True
+                    kirby.is_dashing = False
+                    kirby.dash_timer = 0
+
+            if event.key == pygame.K_s:
+                if kirby.vx != 0 and not kirby.is_spitting:
+                    kirby.direction = kirby.vx / abs(kirby.vx)
+
+            if event.key == pygame.K_w:
+                if kirby.is_hovering:
                     actions.start_hover(kirby)
-                elif not kirby.is_guarding and not kirby.is_spitting:
-                    actions.start_jump(kirby)
+
+            if event.key == pygame.K_SPACE:
+                if not kirby.is_sliding:
+                    if kirby.is_crouching:
+                        actions.start_slide(kirby)
+                    elif kirby.y < kirby.ground_y or kirby.is_hovering:
+                        kirby.is_dashing = False
+                        actions.start_hover(kirby)
+                    elif not kirby.is_guarding and not kirby.is_spitting:
+                        actions.start_jump(kirby)
+
+    if event.type == pygame.MOUSEBUTTONDOWN:
+        keys = pygame.key.get_pressed()
+        if not kirby.is_attacking:
+            kirby.is_attacking = True
+            if event.button == 1:
+                if kirby.y == kirby.ground_y:
+                    if kirby.is_dashing:
+                        kirby.g_d_n_animation.reset()
+                        kirby.vx = 8 * kirby.direction
+                    else:
+                        if keys[pygame.K_w]:
+                            kirby.g_u_animation.reset()
+                        else:
+                            kirby.g_n_animation.reset()
+                elif kirby.is_hovering:
+                    kirby.is_hovering = False
+                    kirby.hover_count = 0
+                    kirby.is_spitting = True
+                    kirby.spit_animation.reset()
+                else:
+                    if kirby.is_dashing:
+                        kirby.a_d_n_animation.reset()
+            if event.button == 3:
+                if kirby.y == kirby.ground_y:
+                    if kirby.is_dashing:
+                        pass
+                    else:
+                        pass
+                elif not kirby.is_hovering:
+                    if kirby.is_dashing:
+                        kirby.a_d_n_r_animation.reset()
+                        kirby.vx = 9 * kirby.direction
+                        kirby.vy = -4
+                        kirby.jump_limit_timer = 0
+                        
+
+
 
 
 def handle_input(kirby):
@@ -61,14 +104,14 @@ def handle_input(kirby):
         max_speed = kirby.walk_max_speed
         accel = kirby.walk_accel
 
-    if keys[pygame.K_d] and not keys[pygame.K_a]:
+    if keys[pygame.K_d] and not keys[pygame.K_a] and not kirby.is_attacking:
         target = max_speed
         if not kirby.is_braking and not kirby.is_sliding and not kirby.is_guarding:
             kirby.direction = 1
         if kirby.y >= kirby.ground_y and kirby.vy > 0:
             if kirby.is_dashing:
                 kirby.dash_timer = kirby.dash_duration
-    elif keys[pygame.K_a] and not keys[pygame.K_d]:
+    elif keys[pygame.K_a] and not keys[pygame.K_d] and not kirby.is_attacking:
         target = -max_speed
         if not kirby.is_braking and not kirby.is_sliding and not kirby.is_guarding:
             kirby.direction = -1
@@ -79,7 +122,7 @@ def handle_input(kirby):
         target = 0
 
     if keys[pygame.K_s]:
-        if not kirby.is_sliding and not kirby.is_guarding and not kirby.is_spitting:
+        if not kirby.is_sliding and not kirby.is_guarding and not kirby.is_spitting and not kirby.is_attacking:
             kirby.is_crouching = True
             kirby.is_dashing = False
             target = 0

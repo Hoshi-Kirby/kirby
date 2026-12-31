@@ -1,12 +1,13 @@
 class Animation:
-    def __init__(self, images, pattern, loop=True):
+    def __init__(self, images, pattern, loop=True, offset=(0, 0)):
         self.images = images
         self.pattern = pattern
         self.loop = loop
+        self.offset = offset
 
         self.index = 0
         self.timer = 0
-        self.finished = False
+        self.finished = True
 
     def reset(self):
         self.index = 0

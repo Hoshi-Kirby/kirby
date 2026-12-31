@@ -27,14 +27,17 @@ def update(meta):
 
 def draw(meta, screen):
     image = meta.animation.get_image()
+    offset_x, offset_y = meta.animation.offset
 
-    # 左向きの場合は左右反転
     if meta.direction == -1:
         image = pygame.transform.flip(image, True, False)
+        offset_x = -offset_x
 
-    # 下端中央を基準に表示
     rect = image.get_rect(
-        midbottom=(meta.x, meta.y + 57)
+        midbottom=(
+            meta.x + offset_x,
+            meta.y + offset_y
+        )
     )
 
     screen.blit(image, rect)

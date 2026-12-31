@@ -22,6 +22,13 @@ def load(kirby):
     fall_images = load_frames('fall', 2)
     hover_images = load_frames('hover', 11)
     spit_images = load_frames('spit', 5)
+    #攻撃
+    g_n_images = load_frames("g_n", 6)
+    g_u_images = load_frames("g_u", 4)
+    g_d_n_images = load_frames("g_d_n", 3)
+
+    a_d_n_images = load_frames("a_d_n", 8)
+    a_d_n_r_images = load_frames("a_d_n_r", 3)
 
     blink_pattern = [
         (0, 62), (1, 2), (2, 6), (1, 4),
@@ -58,6 +65,48 @@ def load(kirby):
         (0, 3), (1, 3), (2, 3), (3, 3), (4, 3),
     ], loop=False)
     kirby.animation = kirby.idle_animation
+    #攻撃
+    kirby.g_n_animation = Animation(
+        images=g_n_images,
+        pattern=[
+            (0, 6),(1, 3),(2, 2),(3, 2),(4, 3),(5, 5),
+        ],
+        loop=False
+    )
+    kirby.g_u_animation = Animation(
+        images=g_u_images,
+        pattern=[
+            (0, 6),(1, 5),(2, 5),(3, 6)
+        ],
+        loop=False
+    )
+    kirby.g_d_n_animation = Animation(
+        images=g_d_n_images,
+        pattern=[
+            (0, 3),(1, 3),(2, 26)
+        ],
+        loop=False
+    )
+    
+    kirby.a_d_n_animation = Animation(
+        images=a_d_n_images,
+        pattern=[
+            (0, 3),(1, 3),(2, 3),(3, 3),(4, 3),(5, 3),(6, 3),(7, 3)
+        ],
+        loop=False,
+        offset=(0,48)
+    )
+    kirby.a_d_n_r_animation = Animation(
+        images=a_d_n_r_images,
+        pattern=[
+            (0, 4),(1, 3),(2, 3),
+            (0, 4),(1, 3),(2, 3),
+            (0, 4),(1, 3),(2, 3),
+            (0, 4),(1, 3),(2, 3),
+            (0, 4),(1, 3),(2, 3)
+        ],
+        loop=False
+    )
 
 
 def update(kirby):
@@ -72,7 +121,6 @@ def update(kirby):
         new_animation = kirby.slide_animation
     elif kirby.is_spitting:
         if kirby.spit_animation.finished:
-            kirby.spit_animation.reset()
             kirby.is_spitting = False
         else:
             new_animation = kirby.spit_animation
@@ -85,7 +133,7 @@ def update(kirby):
     elif kirby.land_timer > 0 and not kirby.is_dashing:
         new_animation = kirby.crouch_animation
 
-    if kirby.y < kirby.ground_y or kirby.is_hovering:
+    if (kirby.y < kirby.ground_y or kirby.is_hovering) and not kirby.is_spitting:
         if kirby.is_hovering:
             if kirby.hover_first_animation.finished or kirby.hover_repeat_animation.finished:
                 new_animation = kirby.hover_idle_animation
@@ -102,6 +150,25 @@ def update(kirby):
             else:
                 new_animation = kirby.fall_animation
 
+    if kirby.is_attacking:
+        if not kirby.g_n_animation.finished:
+            new_animation = kirby.g_n_animation
+        
+        elif not kirby.g_u_animation.finished:
+            new_animation = kirby.g_u_animation
+
+        elif not kirby.g_d_n_animation.finished:
+            new_animation = kirby.g_d_n_animation
+
+        elif not kirby.a_d_n_animation.finished:
+            new_animation = kirby.a_d_n_animation
+            
+        elif not kirby.a_d_n_r_animation.finished:
+            new_animation = kirby.a_d_n_r_animation
+
+        else:
+            kirby.is_attacking = False
+
     if kirby.animation != new_animation:
         new_animation.reset()
         kirby.animation = new_animation
@@ -110,7 +177,17 @@ def update(kirby):
 
 def draw(kirby, screen):
     image = kirby.animation.get_image()
+    offset_x, offset_y = kirby.animation.offset
+
     if kirby.direction == -1:
         image = pygame.transform.flip(image, True, False)
-    rect = image.get_rect(midbottom=(kirby.x, kirby.y))
+        offset_x = -offset_x
+
+    rect = image.get_rect(
+        midbottom=(
+            kirby.x + offset_x,
+            kirby.y + offset_y
+        )
+    )
+
     screen.blit(image, rect)

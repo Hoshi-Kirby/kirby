@@ -37,12 +37,102 @@ class BattleScene:
 
         
         self.battle_state = "intro"
-        self.hp_bar_timer = 0
+
+        # メタナイトのHPバー
+        self.hp_bar = pygame.image.load(
+            "assets/images/hp_bar.png"
+        ).convert_alpha()
+        self.hp_bar_fill = pygame.image.load(
+            "assets/images/hp_bar_fill.png"
+        ).convert_alpha()
+        self.hp_bar = pygame.transform.scale_by(self.hp_bar, 3)
+        self.hp_bar_fill = pygame.transform.scale_by(self.hp_bar_fill, 3)
+
+        self.hp_bar_x = 490
+        self.hp_bar_y = 510
+
+        self.hp_fill_offset_x = 2 * 3
+        self.hp_fill_offset_y = 9 * 3
+
+        self.display_hp = 0
+
         self.hp_bar_duration = 69
+
+        self.hp_fill_speed = self.metaknight.max_hp / self.hp_bar_duration
+
+        # カービィのHPバー
+        self.kirby_text = pygame.image.load(
+            "assets/images/kirby.png"
+        ).convert_alpha()
+        self.my_hp_bar = pygame.image.load(
+            "assets/images/my_hp_bar.png"
+        ).convert_alpha()
+        self.my_hp_bar_fill = pygame.image.load(
+            "assets/images/my_hp_bar_fill.png"
+        ).convert_alpha()
+        self.kirby_text = pygame.transform.scale_by(self.kirby_text, 3)
+        self.my_hp_bar = pygame.transform.scale_by(self.my_hp_bar, 3)
+        self.my_hp_bar_fill = pygame.transform.scale_by(self.my_hp_bar_fill, 3)
+
+        self.my_hp_bar_x = 10
+        self.my_hp_bar_y = 525
+
+        self.my_hp_fill_offset_x = 3 * 3
+        self.my_hp_fill_offset_y = 3 * 3
+
 
     def handle_event(self, event):
         if self.battle_state == "battle":
             self.kirby.handle_event(event)
+
+    def draw_hp_bar(self, screen):
+        ratio = self.display_hp / self.metaknight.max_hp
+        width = int(self.hp_bar_fill.get_width() * ratio)
+        screen.blit(
+            self.hp_bar,
+            (self.hp_bar_x, self.hp_bar_y)
+        )
+        if width > 0:
+            screen.blit(
+                self.hp_bar_fill,
+                (
+                    self.hp_bar_x + self.hp_fill_offset_x,
+                    self.hp_bar_y + self.hp_fill_offset_y
+                ),
+                (
+                    0,
+                    0,
+                    width,
+                    self.hp_bar_fill.get_height()
+                )
+            )
+
+    def draw_my_hp_bar(self, screen):
+        ratio = self.kirby.hp / self.kirby.max_hp
+
+        width = int(self.my_hp_bar_fill.get_width() * ratio)
+        screen.blit(
+            self.kirby_text,
+            (self.my_hp_bar_x, self.my_hp_bar_y-36)
+        )
+        screen.blit(
+            self.my_hp_bar,
+            (self.my_hp_bar_x, self.my_hp_bar_y)
+        )
+        if width > 0:
+            screen.blit(
+                self.my_hp_bar_fill,
+                (
+                    self.my_hp_bar_x + self.my_hp_fill_offset_x,
+                    self.my_hp_bar_y + self.my_hp_fill_offset_y
+                ),
+                (
+                    0,
+                    0,
+                    width,
+                    self.my_hp_bar_fill.get_height()
+                )
+            )
 
     def update(self):
         self.bg_time += 0.005
@@ -57,6 +147,14 @@ class BattleScene:
         elif self.battle_state == "battle":
             self.kirby.update()
             self.metaknight.update()
+
+            if self.display_hp < self.metaknight.hp:
+                self.display_hp = min(
+                    self.display_hp + self.hp_fill_speed,
+                    self.metaknight.hp
+                )
+            elif self.display_hp > self.metaknight.hp:
+                self.display_hp = self.metaknight.hp
 
         self.anim_timer += 1
         if self.anim_timer >= 6:
@@ -80,8 +178,11 @@ class BattleScene:
             self.intro.draw(screen)
 
         elif self.battle_state == "battle":
-            self.kirby.draw(screen)
             self.metaknight.draw(screen)
+            self.kirby.draw(screen)
+
+            self.draw_hp_bar(screen)
+        self.draw_my_hp_bar(screen)
 
         if self.fade_alpha > 0:
             self.fade_surface.set_alpha(self.fade_alpha)

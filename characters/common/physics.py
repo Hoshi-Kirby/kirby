@@ -5,6 +5,7 @@ def update_velocity(character):
             character.is_hovering = False
             character.hover_count = 0
             character.is_spitting = True
+            character.spit_animation.reset()
 
     if character.is_hovering:
         character.ay = character.hover_gravity

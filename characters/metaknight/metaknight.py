@@ -16,6 +16,10 @@ class MetaKnight:
         self.ax = 0.0
         self.ay = 0.0
 
+        # HP
+        self.max_hp = 100
+        self.hp = self.max_hp
+
         # アニメーション読み込み
         animations.load(self)
 

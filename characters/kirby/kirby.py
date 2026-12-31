@@ -69,6 +69,11 @@ class Kirby:
         self.hover_fliction = 0.1
         self.is_spitting = False
 
+        self.max_hp = 100
+        self.hp = self.max_hp
+
+        self.is_attacking=False
+
         animations.load(self)
 
     def handle_event(self, event):
