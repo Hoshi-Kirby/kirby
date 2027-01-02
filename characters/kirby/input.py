@@ -4,12 +4,12 @@ from characters.kirby import actions
 
 
 def handle_event(kirby, event):
+    keys = pygame.key.get_pressed()
     if event.type == pygame.KEYUP:
         if event.key == pygame.K_d:
             kirby.right_tap_timer = kirby.double_tap_limit
         if event.key == pygame.K_a:
             kirby.left_tap_timer = kirby.double_tap_limit
-
     elif event.type == pygame.KEYDOWN:
         if event.key == pygame.K_d:
             if kirby.right_tap_timer > 0 and kirby.y == kirby.ground_y:
@@ -20,6 +20,10 @@ def handle_event(kirby, event):
             if kirby.left_tap_timer > 0 and kirby.y == kirby.ground_y:
                 kirby.dash_timer = kirby.dash_duration
             kirby.left_tap_timer = 0
+
+        elif event.key == pygame.K_s:
+            if not keys[pygame.K_a] and not keys[pygame.K_d]:
+                kirby.command_timer = kirby.command_limit
 
         if not kirby.is_attacking:
             if event.key == pygame.K_d:
@@ -53,12 +57,14 @@ def handle_event(kirby, event):
                         actions.start_jump(kirby)
 
     if event.type == pygame.MOUSEBUTTONDOWN:
-        keys = pygame.key.get_pressed()
         if not kirby.is_attacking:
             kirby.is_attacking = True
             if event.button == 1:
                 if kirby.y == kirby.ground_y:
-                    if kirby.is_dashing:
+                    if kirby.command_timer>0 and (keys[pygame.K_d] or keys[pygame.K_a]):
+                        kirby.g_df_animation.reset()
+                        kirby.vx = 6 * kirby.direction
+                    elif kirby.is_dashing:
                         kirby.g_d_n_animation.reset()
                         kirby.vx = 8 * kirby.direction
                     else:
@@ -72,8 +78,16 @@ def handle_event(kirby, event):
                     kirby.is_spitting = True
                     kirby.spit_animation.reset()
                 else:
+                    kirby.jump_timer = 0
                     if kirby.is_dashing:
                         kirby.a_d_n_animation.reset()
+                    else:
+                        if keys[pygame.K_s]:
+                            kirby.a_d_animation.reset()
+                            kirby.vx = 10 * kirby.direction
+                            kirby.vy = 10
+                        else:
+                            kirby.a_n_animation.reset()
             if event.button == 3:
                 if kirby.y == kirby.ground_y:
                     if kirby.is_dashing:
@@ -81,11 +95,11 @@ def handle_event(kirby, event):
                     else:
                         pass
                 elif not kirby.is_hovering:
+                    kirby.jump_timer = 0
                     if kirby.is_dashing:
                         kirby.a_d_n_r_animation.reset()
                         kirby.vx = 9 * kirby.direction
                         kirby.vy = -4
-                        kirby.jump_limit_timer = 0
                         
 
 

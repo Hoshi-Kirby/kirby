@@ -73,6 +73,8 @@ class Kirby:
         self.hp = self.max_hp
 
         self.is_attacking=False
+        self.command_timer=0
+        self.command_limit=15
 
         animations.load(self)
 

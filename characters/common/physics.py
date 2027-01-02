@@ -1,6 +1,7 @@
 def update_velocity(character):
     if character.y >= character.ground_y and character.vy > 0:
         character.land_timer = character.land_duration
+        character.a_d_animation.finished = True
         if character.is_hovering:
             character.is_hovering = False
             character.hover_count = 0
@@ -62,3 +63,6 @@ def update_timer(character):
         character.jump_limit_timer -= 1
     if character.land_timer > 0:
         character.land_timer -= 1
+
+    if character.command_timer > 0:
+        character.command_timer -= 1

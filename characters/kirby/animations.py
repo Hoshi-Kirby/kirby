@@ -26,8 +26,11 @@ def load(kirby):
     g_n_images = load_frames("g_n", 6)
     g_u_images = load_frames("g_u", 4)
     g_d_n_images = load_frames("g_d_n", 3)
-
+    a_n_images = load_frames("a_n", 5)
+    a_d_images = load_frames("a_d", 1)
     a_d_n_images = load_frames("a_d_n", 8)
+    g_df_images = load_frames("g_df", 4)
+
     a_d_n_r_images = load_frames("a_d_n_r", 3)
 
     blink_pattern = [
@@ -87,15 +90,36 @@ def load(kirby):
         ],
         loop=False
     )
-    
-    kirby.a_d_n_animation = Animation(
-        images=a_d_n_images,
+    kirby.a_n_animation = Animation(
+        images=a_n_images,
         pattern=[
-            (0, 3),(1, 3),(2, 3),(3, 3),(4, 3),(5, 3),(6, 3),(7, 3)
+            (0, 4),(1, 3),(2, 3),(3, 3),(4, 6)
         ],
-        loop=False,
-        offset=(0,48)
+        loop=False
     )
+    kirby.a_d_animation = Animation(
+        images=a_d_images,
+        pattern=[
+            (0, 60)
+        ],
+        loop=False
+    )
+    kirby.a_d_n_animation = Animation(
+            images=a_d_n_images,
+            pattern=[
+                (0, 3),(1, 3),(2, 3),(3, 3),(4, 3),(5, 3),(6, 3),(7, 3)
+            ],
+            loop=False,
+            offset=(0,48)
+        )
+    kirby.g_df_animation = Animation(
+        images=g_df_images,
+        pattern=[
+            (0, 4),(1, 4),(2, 4),(3, 20)
+        ],
+        loop=False
+    )
+    
     kirby.a_d_n_r_animation = Animation(
         images=a_d_n_r_images,
         pattern=[
@@ -160,9 +184,18 @@ def update(kirby):
         elif not kirby.g_d_n_animation.finished:
             new_animation = kirby.g_d_n_animation
 
+        elif not kirby.a_n_animation.finished:
+            new_animation = kirby.a_n_animation
+
+        elif not kirby.a_d_animation.finished:
+            new_animation = kirby.a_d_animation
+
         elif not kirby.a_d_n_animation.finished:
             new_animation = kirby.a_d_n_animation
-            
+
+        elif not kirby.g_df_animation.finished:
+            new_animation = kirby.g_df_animation
+        
         elif not kirby.a_d_n_r_animation.finished:
             new_animation = kirby.a_d_n_r_animation
 
